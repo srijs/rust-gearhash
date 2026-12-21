@@ -62,8 +62,11 @@ impl<'t> Hasher<'t> {
         Self { table, hash: 0 }
     }
 
-    /// Update the hash state by processing all the bytes in the given slice.
+    /// Update the hash state with the given slice.
+    #[inline]
     pub fn update(&mut self, buf: &[u8]) {
+        // After 64 shifts, only the last 64 bytes can affect the final hash.
+        let buf = &buf[buf.len().saturating_sub(64)..];
         for b in buf.iter() {
             self.hash = (self.hash << 1).wrapping_add(self.table[*b as usize]);
         }

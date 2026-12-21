@@ -33,6 +33,24 @@ fn update_matches_reference() {
 }
 
 #[test]
+fn update_matches_bytewise_processing_around_the_window_size() {
+    let buf = pseudo_random_buf(0x5eed, 129);
+    let initial = 0x0123_4567_89ab_cdef;
+    let mut expected = initial;
+
+    for len in 0..=buf.len() {
+        let mut hasher = Hasher::default();
+        hasher.set_hash(initial);
+        hasher.update(&buf[..len]);
+        assert_eq!(hasher.get_hash(), expected, "length {len}");
+
+        if let Some(&b) = buf.get(len) {
+            expected = (expected << 1).wrapping_add(DEFAULT_TABLE[b as usize]);
+        }
+    }
+}
+
+#[test]
 fn update_is_incremental() {
     let buf = pseudo_random_buf(0xf00d, 4096);
 
