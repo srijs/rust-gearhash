@@ -32,13 +32,15 @@ pub unsafe fn next_match(hash: &mut u64, table: &Table, buf: &[u8], mask: u64) -
                 .map(|off| off + ic * CHUNK_SIZE);
         }
 
-        let mut hx = 0u64;
-        for i in 0..64 {
-            // SAFETY: `chunk` is exactly `CHUNK_SIZE` bytes long (checked above), and
-            // `STRIP_SIZE - 64 + i` < `CHUNK_SIZE` for `i < 64`.
-            let b = unsafe { *chunk.get_unchecked((STRIP_SIZE - 64) + i) };
-            hx = (hx << 1).wrapping_add(table[b as usize]);
+        // Hash the two halves of the seed independently. The last 32 bytes shift
+        // the contribution of the first half left by 32 bits.
+        let seed = &chunk[STRIP_SIZE - 64..STRIP_SIZE];
+        let (mut hi, mut lo) = (0u64, 0u64);
+        for i in 0..32 {
+            hi = (hi << 1).wrapping_add(table[seed[i] as usize]);
+            lo = (lo << 1).wrapping_add(table[seed[i + 32] as usize]);
         }
+        let hx = (hi << 32).wrapping_add(lo);
 
         let maskv = vdupq_n_u64(mask);
         let mut h = vcombine_u64(vcreate_u64(*hash), vcreate_u64(hx));
