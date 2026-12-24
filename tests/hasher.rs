@@ -69,6 +69,34 @@ fn next_match_finds_every_boundary_in_order() {
 }
 
 #[test]
+fn next_match_finds_every_boundary_around_a_repeated_byte() {
+    for byte in [0x00, 0x20, 0xff] {
+        let settled = DEFAULT_TABLE[byte as usize].wrapping_neg();
+
+        for len in [63, 64, 1023, 1024, 2048, 5000] {
+            let mut buf = pseudo_random_buf(len as u64, 8 * 1024);
+            buf[1000..1000 + len].fill(byte);
+
+            for mask in [0x03ff, 0xffff, !settled] {
+                let (expected, expected_hash) = reference_boundaries(&DEFAULT_TABLE, &buf, mask);
+
+                let mut hasher = Hasher::default();
+                let mut found = vec![];
+                let mut offset = 0;
+
+                while let Some(boundary) = hasher.next_match(&buf[offset..], mask) {
+                    offset += boundary;
+                    found.push(offset);
+                }
+
+                assert_eq!(found, expected, "byte {byte}, length {len}, mask {mask:#x}");
+                assert_eq!(hasher.get_hash(), expected_hash);
+            }
+        }
+    }
+}
+
+#[test]
 fn next_match_leaves_the_same_state_as_update() {
     const MASK: u64 = 0x0000_0000_0000_ffff;
 

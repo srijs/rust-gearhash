@@ -13,6 +13,10 @@ pub unsafe fn next_match(hash: &mut u64, table: &Table, buf: &[u8], mask: u64) -
                 .map(|off| off + ic * CHUNK_SIZE);
         }
 
+        if super::is_settled(*hash, table, chunk, mask) {
+            continue;
+        }
+
         let mut h = _mm256_setzero_si256();
 
         for i in 0..64 {

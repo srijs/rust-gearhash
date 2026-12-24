@@ -8,6 +8,17 @@ pub mod sse42;
 
 use crate::Table;
 
+/// Whether every byte of `chunk` leaves the hash as it is, so that no position in it can match.
+///
+/// Repeating a byte `b` settles the hash at `-table[b]`, where `(hash << 1) + table[b] == hash`.
+#[inline]
+#[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+fn is_settled(hash: u64, table: &Table, chunk: &[u8], mask: u64) -> bool {
+    hash == table[chunk[0] as usize].wrapping_neg()
+        && hash & mask != 0
+        && chunk[1..] == chunk[..chunk.len() - 1]
+}
+
 pub(crate) fn next_match(hash: &mut u64, table: &Table, buf: &[u8], mask: u64) -> Option<usize> {
     #[cfg(target_arch = "x86_64")]
     {
@@ -45,6 +56,7 @@ pub(crate) mod tests {
         let mut bytes = [0u8; LEN];
         let mut rng: rand::rngs::StdRng = rand::SeedableRng::seed_from_u64(seed);
         rand::Rng::fill_bytes(&mut rng, &mut bytes);
+        bytes[LEN / 4..LEN / 2].fill(seed as u8);
 
         let mut hash_scalar = 0u64;
         let mut hash_simd = 0u64;
