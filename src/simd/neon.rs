@@ -32,6 +32,10 @@ pub unsafe fn next_match(hash: &mut u64, table: &Table, buf: &[u8], mask: u64) -
                 .map(|off| off + ic * CHUNK_SIZE);
         }
 
+        if super::is_settled(*hash, table, chunk, mask) {
+            continue;
+        }
+
         let mut hx = 0u64;
         for i in 0..64 {
             // SAFETY: `chunk` is exactly `CHUNK_SIZE` bytes long (checked above), and
